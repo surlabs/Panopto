@@ -2,8 +2,6 @@ let Panopto = {
 
     base_url: '',
 
-    lti_launched: false,
-
     // Safari and every browser on iOS block third-party cookies, so the hidden LTI launch cannot sign the user in
     blocksThirdPartyCookies: function () {
         let ua = navigator.userAgent,
@@ -22,29 +20,50 @@ let Panopto = {
         }
     },
 
+    // The new tab stays on about:blank until Panopto answers the LTI launch, however long the sign-in takes.
+    // Reading its location throws once Panopto's page is loaded, which is when the session cookie is set.
+    waitForLaunch: function (tab, on_launched) {
+        let started = Date.now(),
+            timer = setInterval(function () {
+                let loaded = false;
+
+                if (tab.closed) {
+                    clearInterval(timer);
+                    return;
+                }
+
+                try {
+                    loaded = tab.location.href !== 'about:blank';
+                } catch (e) {
+                    loaded = true;
+                }
+
+                if (loaded) {
+                    clearInterval(timer);
+                    on_launched();
+                } else if (Date.now() - started > 120000) {
+                    clearInterval(timer);
+                }
+            }, 250);
+    },
+
     // on_return runs once the Panopto tab has been closed again, so the user does not stay on Panopto
-    launchInNewTab: function (url, on_return) {
-        let tab = window.open('', 'xpan_panopto');
+    launchInNewTab: function (on_return) {
+        let tab_name = 'xpan_panopto_' + Date.now(),
+            tab = window.open('', tab_name);
 
-        try {
-            localStorage.setItem('xpan_first_party_session', String(Date.now()));
-        } catch (e) {
+        $('#lti_form').attr('target', tab ? tab_name : '_blank').submit();
+
+        if (!tab) {
+            return;
         }
 
-        if (!Panopto.lti_launched) {
-            Panopto.lti_launched = true;
-            $('#lti_form').attr('target', tab ? 'xpan_panopto' : '_blank').submit();
-
-            if (tab && url) {
-                setTimeout(function () {
-                    tab.location.href = url;
-                }, 3000);
+        Panopto.waitForLaunch(tab, function () {
+            try {
+                localStorage.setItem('xpan_first_party_session', String(Date.now()));
+            } catch (e) {
             }
-        } else if (tab && url) {
-            tab.location.href = url;
-        }
 
-        if (tab && on_return) {
             setTimeout(function () {
                 try {
                     tab.close();
@@ -55,15 +74,13 @@ let Panopto = {
                     window.focus();
                     on_return();
                 }
-            }, 6000);
-        }
+            }, 3000);
+        });
     },
 
     playVideo: function (sid, is_playlist, title) {
-        let viewer_url = Panopto.base_url + '/Panopto/Pages/Viewer.aspx?' + (is_playlist ? 'p' : '') + 'id=' + sid;
-
         if (Panopto.blocksThirdPartyCookies() && !Panopto.hasFirstPartySession()) {
-            Panopto.launchInNewTab(viewer_url, function () {
+            Panopto.launchInNewTab(function () {
                 Panopto.playVideo(sid, is_playlist, title);
             });
             return;
