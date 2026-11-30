@@ -244,6 +244,14 @@ class UserContentMainUI
                 PanoptoConfig::get("hostname") .
                 '";',
         );
+        $this->tpl->addOnLoadCode(
+            "Panopto.launch_notice = " .
+                json_encode([
+                    "title" => $this->pl->txt("launch_notice_title"),
+                    "text" => $this->pl->txt("launch_notice_text"),
+                ]) .
+                ";",
+        );
         $this->tpl->addJavaScript("./Services/UIComponent/Modal/js/Modal.js");
 
         if ($filtered_count > 0) {

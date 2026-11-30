@@ -2,6 +2,11 @@ let Panopto = {
 
     base_url: '',
 
+    launch_notice: null,
+
+    // Renamed so the flag left by earlier versions, set before the launch had finished, is no longer trusted
+    session_key: 'xpan_panopto_session',
+
     // Safari and every browser on iOS block third-party cookies, so the hidden LTI launch cannot sign the user in
     blocksThirdPartyCookies: function () {
         let ua = navigator.userAgent,
@@ -14,7 +19,7 @@ let Panopto = {
     // Once Panopto has been opened as first party, its embedded player may ask the browser for storage access
     hasFirstPartySession: function () {
         try {
-            return Date.now() - parseInt(localStorage.getItem('xpan_first_party_session') || '0', 10) < 8 * 3600 * 1000;
+            return Date.now() - parseInt(localStorage.getItem(Panopto.session_key) || '0', 10) < 8 * 3600 * 1000;
         } catch (e) {
             return false;
         }
@@ -47,10 +52,44 @@ let Panopto = {
             }, 250);
     },
 
+    // While the tab is still blank it belongs to ILIAS, so it can tell the user to wait until Panopto answers
+    writeLaunchNotice: function (tab) {
+        if (!Panopto.launch_notice) {
+            return;
+        }
+
+        try {
+            let doc = tab.document,
+                box = doc.createElement('div'),
+                title = doc.createElement('p'),
+                text = doc.createElement('p'),
+                viewport = doc.createElement('meta');
+
+            viewport.name = 'viewport';
+            viewport.content = 'width=device-width, initial-scale=1';
+            doc.head.appendChild(viewport);
+            doc.title = 'Panopto';
+
+            box.style.cssText = 'font-family: -apple-system, system-ui, sans-serif; max-width: 420px; margin: 30vh auto 0; padding: 0 24px; text-align: center; color: #1f1f1f;';
+            title.style.cssText = 'font-size: 20px; font-weight: 600; margin: 0 0 12px;';
+            text.style.cssText = 'font-size: 16px; line-height: 1.4; margin: 0; color: #4f4f4f;';
+            title.textContent = Panopto.launch_notice.title;
+            text.textContent = Panopto.launch_notice.text;
+            box.appendChild(title);
+            box.appendChild(text);
+            doc.body.appendChild(box);
+        } catch (e) {
+        }
+    },
+
     // on_return runs once the Panopto tab has been closed again, so the user does not stay on Panopto
     launchInNewTab: function (on_return) {
         let tab_name = 'xpan_panopto_' + Date.now(),
             tab = window.open('', tab_name);
+
+        if (tab) {
+            Panopto.writeLaunchNotice(tab);
+        }
 
         $('#lti_form').attr('target', tab ? tab_name : '_blank').submit();
 
@@ -60,7 +99,7 @@ let Panopto = {
 
         Panopto.waitForLaunch(tab, function () {
             try {
-                localStorage.setItem('xpan_first_party_session', String(Date.now()));
+                localStorage.setItem(Panopto.session_key, String(Date.now()));
             } catch (e) {
             }
 
