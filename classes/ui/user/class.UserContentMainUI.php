@@ -240,6 +240,10 @@ class UserContentMainUI
         $this->tpl->addCss("Customizing/global/plugins/Services/Repository/RepositoryObject/Panopto/templates/default/content_list.css");
         $this->tpl->addJavaScript('Customizing/global/plugins/Services/Repository/RepositoryObject/Panopto/templates/js/Panopto.js');
         $this->tpl->addOnLoadCode('Panopto.base_url = "https://' . PanoptoConfig::get('hostname') . '";');
+        $this->tpl->addOnLoadCode('Panopto.launch_notice = ' . json_encode([
+            'title' => $this->pl->txt('launch_notice_title'),
+            'text' => $this->pl->txt('launch_notice_text'),
+        ]) . ';');
         $this->tpl->addOnloadCode('
             $(function() {
                 var $form = $("#lti_form");
