@@ -65,3 +65,5 @@ err_api_connection_failed#:#Verbindung zum Panopto-Server nicht möglich. Überp
 test_connection_success#:#Verbindungstest erfolgreich: API-Anmeldedaten sind gültig.
 test_connection_failed#:#Verbindungstest fehlgeschlagen: 
 test_connection#:#Verbindung testen
+launch_notice_title#:#Verbindung zu Panopto wird hergestellt…
+launch_notice_text#:#Dieser Tab schließt sich von selbst und Sie kehren zum Video zurück. Sie müssen nichts tun.

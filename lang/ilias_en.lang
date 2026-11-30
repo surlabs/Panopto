@@ -66,3 +66,5 @@ err_api_connection_failed#:#Unable to connect to Panopto server. Check the hostn
 test_connection_success#:#Connection test successful: API credentials are valid.
 test_connection_failed#:#Connection test failed: 
 test_connection#:#Test Connection
+launch_notice_title#:#Connecting to Panopto…
+launch_notice_text#:#This tab will close by itself and take you back to the video. You do not need to do anything.
